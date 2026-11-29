@@ -14,7 +14,7 @@ App for the Christmas *Verticale di Musetti*: declare musetti, parimutuel bettin
 - **Betting:** everyone gets 100 credits. The whole pot is split among those who backed the winner, in proportion to their stake. If nobody backed the winner, the best-ranked musetto that has bets counts as the winner for payouts.
 - **Score:** each voter's 4 criteria are averaged (equal weights), then averaged across voters. Tie-break: Sapore.
 - **Special prizes:** best per criterion, excluding the overall winner.
-- **Identity:** each person has a personal link `/?p=<token>`. The admin creates people and sends links from the Admin tab.
+- **Joining:** the admin shares one group invite link (`/?invito=<code>`) in WhatsApp. Each person types their name and picks *Porto un musetto* (sfidante) or *Vengo ad assaggiare* (giudice). The phone then gets its own personal link `/?p=<token>`. Anyone who owns a musetto is a sfidante. The admin can close registrations, regenerate the invite code, remove people, and re-send personal links (e.g. after a phone change).
 - The server enforces every rule (credit cap, phase locks, ownership). Scores are never sent to phones before the reveal step that shows them.
 
 ## Deploy (once, ~10 minutes)
@@ -23,8 +23,8 @@ App for the Christmas *Verticale di Musetti*: declare musetti, parimutuel bettin
 2. In the Vercel project: **Storage → Create Database → Upstash (Redis)**, free plan, and connect it to the project. This adds the `KV_REST_API_URL` / `KV_REST_API_TOKEN` env vars automatically.
 3. **Settings → Environment Variables:** add `ADMIN_KEY` = a long random string (e.g. `openssl rand -base64 18`). This is your admin password.
 4. **Redeploy** so the variables take effect.
-5. Open `https://<your-app>.vercel.app/?p=<ADMIN_KEY>` on your phone → Admin tab → set your name, add friends, tap **Invia link** for each.
-6. Everyone opens their link, then Share → **Aggiungi a schermata Home** (iPhone: Safari; Android: Chrome menu).
+5. Open `https://<your-app>.vercel.app/?p=<ADMIN_KEY>` on your phone → Admin tab → set your name → **Condividi link di invito** into the WhatsApp group.
+6. Everyone joins, **then** does Share → **Aggiungi a schermata Home** (iPhone: Safari; Android: Chrome menu). Adding to the Home Screen *after* joining keeps their identity.
 
 ## Local dev
 

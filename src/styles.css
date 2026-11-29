@@ -167,6 +167,24 @@ img { display: block; }
 .plist li { display: flex; align-items: center; gap: 6px; padding: 9px 0; border-top: 1px solid var(--line); }
 .plist__name { flex: 1; font-weight: 600; min-width: 0; }
 
+/* join */
+.join { max-width: 440px; margin: 0 auto; min-height: 100dvh; padding: calc(40px + env(safe-area-inset-top)) 16px 32px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.join img { margin-bottom: 10px; border-radius: 18px; }
+.join__lead { font-family: var(--display); font-size: 21px; margin: 18px 0 8px; }
+.join__name { width: 100%; border: 1px solid var(--line); background: var(--paper); border-radius: 14px; padding: 15px; font-size: 18px; text-align: center; outline: none; }
+.join__name:focus { border-color: var(--wine); }
+.join__roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 14px; }
+.role { border: 2px solid var(--line); background: var(--paper); border-radius: 18px; padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.role b { font-family: var(--display); font-size: 16.5px; line-height: 1.15; }
+.role small { color: var(--muted); font-size: 12.5px; }
+.role__icon { font-size: 30px; }
+.role--on { border-color: var(--wine); background: #f7e4e2; }
+.join__err { color: var(--wine); font-weight: 600; font-size: 14px; margin: 8px 0 0; }
+.join .btn--block { margin-top: 10px; }
+.toggle { display: flex; gap: 10px; align-items: center; font-size: 15px; margin: 6px 0; }
+.toggle input { width: 20px; height: 20px; accent-color: var(--wine); }
+.pill--wine { background: #f7e4e2; color: var(--wine); }
+
 /* tabbar + toast */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: rgba(255, 250, 241, .94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); z-index: 30; }
 .app--dark .tabbar { background: rgba(18, 7, 15, .85); border-color: rgba(245, 236, 221, .1); }

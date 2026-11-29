@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { readToken, rpc } from './client.js';
+import { readToken, readInvite, adoptToken, rpc } from './client.js';
 import { Musetti, Scommesse, Vota, Admin } from './screens.jsx';
 import { Rivelazione } from './reveal.jsx';
 
@@ -22,7 +22,11 @@ const TAB_LABEL = { musetti: 'Musetti', scommesse: 'Scommesse', vota: 'Vota', ri
 const TAB_ICON = { musetti: '🌭', scommesse: '🎲', vota: '🍴', rivelazione: '🏆', admin: '⚙️' };
 
 export default function App() {
-  const [token] = useState(readToken);
+  const [token, setToken] = useState(readToken);
+  const [invite] = useState(readInvite);
+  const [justJoined, setJustJoined] = useState(null);
+  // already registered on this phone and opened the group link again: keep the identity
+  useEffect(() => { if (token && invite) adoptToken(token); }, []); // eslint-disable-line
   const [s, setS] = useState(null);
   const [fatal, setFatal] = useState(null);
   const [offline, setOffline] = useState(false);
@@ -86,6 +90,9 @@ export default function App() {
   }, [s, phase]); // eslint-disable-line
   const current = tabs.includes(tab) ? tab : tabs[0];
 
+  if (!token && invite) {
+    return <Join invite={invite} onJoined={(t, role) => { adoptToken(t); setJustJoined(role); setToken(t); }} />;
+  }
   if (!token || fatal) return <Gate msg={fatal} />;
   if (!s) return <div className="loading"><div className="spinner" />Mandi! Carico…</div>;
 
@@ -97,7 +104,7 @@ export default function App() {
       {!fullBleed && <Header s={s} phase={phase} />}
       {offline && <div className="offline">Connessione assente — riprovo…</div>}
       <main className={fullBleed ? 'main main--bleed' : 'main'}>
-        {current === 'musetti' && <Musetti {...props} />}
+        {current === 'musetti' && <Musetti {...props} autoNew={justJoined === 'sfidante' && phase === 'aperto'} />}
         {current === 'scommesse' && <Scommesse {...props} />}
         {current === 'vota' && <Vota {...props} />}
         {current === 'rivelazione' && <Rivelazione {...props} />}
@@ -131,7 +138,7 @@ function Header({ s, phase }) {
       <div className={'phase phase--' + phase}>
         <span className="phase__dot" />{PHASE_INFO[phase].label}
       </div>
-      <div className="hdr__me">Mandi, <b>{s.me.name}</b></div>
+      <div className="hdr__me">Mandi, <b>{s.me.name}</b> · {s.me.role === 'sfidante' ? 'sfidante' : 'giudice'}</div>
     </header>
   );
 }
@@ -149,6 +156,42 @@ function Countdown() {
     <div className="count">
       <div className="count__n">{big}</div>
       <div className="count__l">{small}</div>
+    </div>
+  );
+}
+
+function Join({ invite, onJoined }) {
+  const [name, setName] = useState('');
+  const [role, setRole] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const go = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const { token } = await rpc(null, 'join', { invite, name, role });
+      onJoined(token, role);
+    } catch (e) { setErr(e.message); setBusy(false); }
+  };
+  return (
+    <div className="join">
+      <img src="/icon.svg" alt="" width="72" height="72" />
+      <div className="hdr__kicker">Verticale di Musetti · {new Date().getFullYear()}</div>
+      <h1 className="hdr__title">Fanta<em>musetto</em></h1>
+      <p className="join__lead">Sei stato convocato. Come ti chiami?</p>
+      <input className="join__name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Il tuo nome" maxLength={30} autoFocus />
+      <div className="join__roles">
+        <button className={'role' + (role === 'sfidante' ? ' role--on' : '')} onClick={() => setRole('sfidante')}>
+          <span className="role__icon">🌭</span><b>Porto un musetto</b><small>Gareggio, scommetto e voto</small>
+        </button>
+        <button className={'role' + (role === 'giudice' ? ' role--on' : '')} onClick={() => setRole('giudice')}>
+          <span className="role__icon">🍴</span><b>Vengo ad assaggiare</b><small>Scommetto e voto</small>
+        </button>
+      </div>
+      <p className="muted small">Puoi cambiare idea dopo.</p>
+      {err && <p className="join__err">{err}</p>}
+      <button className="btn btn--primary btn--block" disabled={busy || name.trim().length < 2 || !role} onClick={go}>
+        {busy ? 'Un attimo…' : 'Entra in gara'}
+      </button>
     </div>
   );
 }

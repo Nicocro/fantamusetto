@@ -12,6 +12,16 @@ export function readToken() {
   }
 }
 
+export function readInvite() {
+  return new URL(location.href).searchParams.get('invito');
+}
+
+/** Persist the personal token and put it in the URL, so "Add to Home Screen" keeps it. */
+export function adoptToken(t) {
+  try { localStorage.setItem(KEY, t); } catch { /* private mode */ }
+  history.replaceState(null, '', '/?p=' + encodeURIComponent(t));
+}
+
 export async function rpc(token, action, args = {}) {
   const r = await fetch('/api/rpc', {
     method: 'POST',

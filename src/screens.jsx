@@ -34,8 +34,8 @@ function Thumb({ m, big }) {
 
 /* ------------------------------------------------------------------ Musetti */
 
-export function Musetti({ s, call, notify }) {
-  const [edit, setEdit] = useState(null); // null | {} (new) | musetto
+export function Musetti({ s, call, notify, autoNew }) {
+  const [edit, setEdit] = useState(autoNew && !s.musetti.some((m) => m.ownerId === s.me.id) ? {} : null);
   const [open, setOpen] = useState(null);
   const canEdit = s.config.phase === 'aperto';
   const mine = s.musetti.filter((m) => m.ownerId === s.me.id);
@@ -45,11 +45,14 @@ export function Musetti({ s, call, notify }) {
       <section className="intro">
         {s.musetti.length === 0
           ? <p>Nessun musetto ancora in gara. Rompi il ghiaccio: dichiara il tuo e lancia la sfida.</p>
-          : <p><b>{s.musetti.length}</b> musetti in gara{s.musetti.length ? `, portati da ${new Set(s.musetti.map((m) => m.ownerId)).size} sfidanti` : ''}.</p>}
+          : <p><b>{s.musetti.length}</b> musetti in gara · {s.participants.filter((p) => p.role === 'sfidante').length} sfidanti · {s.participants.filter((p) => p.role !== 'sfidante').length} giudici</p>}
         {canEdit && (
           <button className="btn btn--primary btn--block" onClick={() => setEdit({})}>
-            + {mine.length ? 'Iscrivi un altro musetto' : 'Iscrivi il tuo musetto'}
+            + {mine.length ? 'Iscrivi un altro musetto' : s.me.role === 'sfidante' ? 'Iscrivi il tuo musetto' : 'Porto anch’io un musetto'}
           </button>
+        )}
+        {canEdit && s.me.role === 'sfidante' && !mine.length && (
+          <button className="link" onClick={() => call('setMyRole', { role: 'giudice' })}>Alla fine non porto niente, vengo solo ad assaggiare</button>
         )}
       </section>
 
@@ -365,6 +368,13 @@ export function Admin({ s, call, notify }) {
     try { await navigator.clipboard.writeText(text); notify('Copiato: incollalo su WhatsApp'); }
     catch { prompt('Copia questo messaggio:', text); }
   };
+  const shareInvite = async () => {
+    const url = location.origin + '/?invito=' + s.config.inviteCode;
+    const text = `🌭 Verticale di Musetti ${new Date().getFullYear()}: è aperto il Fantamusetto! Iscriviti, dichiara il tuo musetto e scommetti: ${url}`;
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch { /* cancelled */ } }
+    try { await navigator.clipboard.writeText(text); notify('Copiato: incollalo nel gruppo'); }
+    catch { prompt('Copia questo messaggio:', text); }
+  };
   const remove = async (p) => {
     if (confirm(`Rimuovere ${p.name}? Il suo link smetterà di funzionare.`)) await call('removeParticipant', { id: p.id });
   };
@@ -385,8 +395,21 @@ export function Admin({ s, call, notify }) {
       </section>
 
       <section className="panel">
+        <h2>Invito per il gruppo</h2>
+        <p className="muted small">Un solo link da mettere nel gruppo WhatsApp: ognuno lo apre, scrive il nome e sceglie se porta un musetto.</p>
+        <div className="addrow">
+          <button className="btn btn--primary" style={{ flex: 1 }} onClick={shareInvite}>Condividi link di invito</button>
+        </div>
+        <label className="toggle">
+          <input type="checkbox" checked={s.config.registrationsOpen} onChange={(e) => call('setRegistrations', { open: e.target.checked })} />
+          <span>Iscrizioni aperte a nuovi partecipanti</span>
+        </label>
+        <button className="link" onClick={async () => { if (confirm('Il vecchio link di invito smetterà di funzionare. Chi è già iscritto non perde niente.')) await call('newInviteCode'); }}>Rigenera link di invito</button>
+      </section>
+
+      <section className="panel">
         <h2>Partecipanti ({s.adminParticipants.length})</h2>
-        <p className="muted small">Ognuno entra con il suo link personale. Toccalo per mandarlo su WhatsApp.</p>
+        <p className="muted small">“Invia link” manda a qualcuno il suo link personale: serve se cambia telefono o non si è iscritto da solo.</p>
         <div className="addrow">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome (es. Riky)"
             onKeyDown={(e) => e.key === 'Enter' && add()} />
@@ -396,9 +419,9 @@ export function Admin({ s, call, notify }) {
           {s.adminParticipants.map((p) => (
             <li key={p.id}>
               <div className="plist__name">
-                {p.name}{p.admin && <span className="pill">tu</span>}
+                {p.name}{p.admin ? <span className="pill">tu</span> : <span className={'pill' + (p.role === 'sfidante' ? ' pill--wine' : '')}>{p.role === 'sfidante' ? 'sfidante' : 'giudice'}</span>}
                 {voting && <span className="muted small"> · {s.progress?.[p.id] || 0}/{s.musetti.length} voti</span>}
-                {!voting && <span className="muted small"> · {s.musetti.filter((m) => m.ownerId === p.id).length} musetti</span>}
+                {!voting && <span className="muted small"> · {(() => { const n = s.musetti.filter((m) => m.ownerId === p.id).length; return n === 1 ? '1 musetto' : `${n} musetti`; })()}</span>}
               </div>
               {!p.admin && <>
                 <button className="btn btn--small" onClick={() => share(p)}>Invia link</button>
