@@ -94,7 +94,14 @@ export default function App() {
     return <Join invite={invite} onJoined={(t, role) => { adoptToken(t); setJustJoined(role); setToken(t); }} />;
   }
   if (!token || fatal) return <Gate msg={fatal} />;
-  if (!s) return <div className="loading"><div className="spinner" />Mandi! Carico…</div>;
+  if (!s) {
+    return (
+      <div className="loading">
+        <div className="spinner" />
+        {offline ? 'Non riesco a caricare: riprovo da solo tra qualche secondo…' : 'Mandi! Carico…'}
+      </div>
+    );
+  }
 
   const props = { s, call, notify };
   const fullBleed = current === 'rivelazione';
